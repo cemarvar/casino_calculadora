@@ -702,3 +702,127 @@ main > button {
 
   button:focus-visible, summary:focus-visible { outline-color: Highlight; }
 }
+/* =====================================================================
+   ACABADO PREMIUM · efectos adaptados de la Tarjeta Dorada
+   Conserva los IDs, atributos ARIA y estructura del juego original.
+   ===================================================================== */
+:root {
+  --poker-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --poker-metal: linear-gradient(90deg, #b88c48, #ffe7ae, #fff9e7, #d9a85a, #b88c48);
+}
+@property --poker-orbit { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --poker-chip-orbit { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --poker-spring: linear(0, .22 4%, .66 10%, 1.07 18%, 1.14 22%, 1.05 30%, .98 38%, 1.01 48%, 1 60%, 1); }
+}
+html { min-height: 100%; scrollbar-color: #b88c48 #080f0e; }
+body { min-height: 100dvh; background-attachment: fixed; isolation: isolate; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  opacity: .32;
+  background-image: radial-gradient(circle at 20% 30%, #ffe9a3 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 80%, #d4af37 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 60%, #ffe9a3 0 .8px, transparent 2px);
+  background-size: 420px 420px, 640px 640px, 260px 260px;
+}
+::selection { background: var(--gold); color: var(--ink); }
+main { border: 2px solid #b78c4e; --inset: clamp(.85rem, 3vw, 2rem); }
+main::before {
+  z-index: 1; inset: .35rem; border-color: #e4ba7538;
+  background: linear-gradient(#ffe4a1,#ffe4a1) 0 0 / 18px 1px no-repeat,
+    linear-gradient(#ffe4a1,#ffe4a1) 0 0 / 1px 18px no-repeat,
+    linear-gradient(#ffe4a1,#ffe4a1) 100% 100% / 18px 1px no-repeat,
+    linear-gradient(#ffe4a1,#ffe4a1) 100% 100% / 1px 18px no-repeat;
+}
+@supports (background: conic-gradient(from 0deg, red, blue)) {
+  main {
+    border-color: transparent;
+    background: linear-gradient(155deg, #1a3026, #0c1614 64%) padding-box,
+      conic-gradient(from var(--poker-orbit), #77552e, #e5b96f, #fff2bf, #976934, #d4a45d, #77552e) border-box;
+  }
+}
+h1::after {
+  content: "◆"; display: block; width: min(70%, 22rem); margin: .65rem auto .2rem;
+  font-size: .48rem; line-height: 1; color: var(--gold); -webkit-text-fill-color: var(--gold);
+  background: linear-gradient(90deg, transparent, #cba36b, transparent 47%, transparent 53%, #cba36b, transparent) center / 100% 1px no-repeat;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  h1 { background: var(--poker-metal) 0 0 / 200% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 3px 8px #0008); }
+}
+[aria-label="Marcador"] p { position: relative; transition: border-color .3s ease, box-shadow .3s ease; }
+[aria-label="Marcador"] output {
+  position: relative; isolation: isolate; aspect-ratio: 1; font-variant-numeric: tabular-nums lining-nums;
+  background: radial-gradient(circle, #15271e 0 56%, transparent 57%),
+    repeating-conic-gradient(from var(--poker-chip-orbit), #e6bd76 0deg 16deg, #233e30 16deg 60deg);
+  transition: scale .25s var(--poker-spring), filter .25s ease;
+}
+[aria-label="Marcador"] output::after {
+  content: ""; position: absolute; inset: 5px; border: 1px dashed #f3d8a36b;
+  border-radius: inherit; pointer-events: none;
+}
+main > section[aria-labelledby] { transition: border-color .3s ease, box-shadow .3s ease; }
+main > section[aria-labelledby]::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, #ffe0a014, transparent 65%);
+}
+#player-hand button { transition: transform .22s var(--poker-spring), scale .22s var(--poker-spring), box-shadow .2s ease, border-color .2s ease, filter .2s ease; }
+#player-hand button::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, #ffffff80 50%, transparent 68%) 100% 0 / 300% 100%;
+  opacity: 0; transition: opacity .2s ease, background-position .65s var(--poker-ease);
+}
+main > button { position: relative; isolation: isolate; overflow: hidden; }
+main > button::after { content: ""; position: absolute; inset: 3px; border: 1px solid #fff9; border-radius: .5rem; pointer-events: none; opacity: 0; }
+@media (hover: hover) {
+  [aria-label="Marcador"] p:hover { border-color: #e5bb79; box-shadow: inset 0 1px 0 #fff2, 0 0 18px #d4af3726; }
+  [aria-label="Marcador"] output:hover { scale: 1.08; filter: brightness(1.13); }
+  #player-hand button:enabled:hover::after { opacity: .8; background-position: 0 0; }
+  main > button:enabled:hover { box-shadow: 0 4px 0 #795125, 0 0 24px #e9b65d55, inset 0 1px 0 #fff9; }
+}
+/* Ganchos opcionales para cambios de saldo o resultado; no alteran la lógica. */
+[aria-label="Marcador"] output:is(.sube, [data-tendencia="sube"]) { color: #a6f4c4; border-color: #84d5a1; }
+[aria-label="Marcador"] output:is(.baja, [data-tendencia="baja"]) { color: #ffb4a4; border-color: #e58b75; }
+#game-message:is(.ok, [data-estado="ok"]) { border-color: #79cc9b; color: #b7f7cb; }
+#game-message:is(.error, [data-estado="error"]) { border-color: #df806b; color: #ffc0b0; }
+@keyframes poker-orbit { to { --poker-orbit: 360deg; } }
+@keyframes poker-chip-orbit { to { --poker-chip-orbit: 60deg; } }
+@keyframes poker-appear { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes poker-shimmer { to { background-position: 200% 0; } }
+@keyframes poker-dust { to { background-position: 0 -420px, 0 -640px, 0 -260px; } }
+@keyframes poker-heartbeat { 0%, 100% { opacity: 0; } 50% { opacity: .65; } }
+@keyframes poker-chip-pulse { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.16); filter: brightness(1.35); } }
+@keyframes poker-shake { 0%,100% { translate: 0; } 20%,60% { translate: -4px; } 40%,80% { translate: 4px; } }
+@keyframes poker-result-pop { from { opacity: 0; scale: .84; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  body::before { animation: poker-dust 60s linear infinite; }
+  main { animation: poker-appear .65s var(--poker-ease) backwards, poker-orbit 15s linear infinite; }
+  h1 { animation: poker-shimmer 8s linear infinite; }
+  [aria-label="Marcador"] output { animation: poker-chip-orbit 18s linear infinite; }
+  [aria-label="Marcador"] p { animation: poker-enter .4s var(--poker-ease) backwards; }
+  [aria-label="Marcador"] p:nth-child(2) { animation-delay: .08s; }
+  main > section[aria-labelledby] { animation: poker-enter .5s var(--poker-ease) .13s backwards; }
+  main > button:enabled::after { animation: poker-heartbeat 3.2s ease-in-out infinite; }
+  #player-result:not(:empty), #dealer-result:not(:empty) { animation: poker-result-pop .45s var(--poker-spring) both; }
+  [aria-label="Marcador"] output:is(.sube, .baja, .chip-update, [data-tendencia="sube"], [data-tendencia="baja"]) { animation: poker-chip-pulse .55s var(--poker-spring), poker-chip-orbit 18s linear infinite; }
+  #game-message:is(.error, [data-estado="error"]) { animation: poker-shake .4s ease-in-out; }
+}
+@media (max-width: 27rem) { main { --inset: .6rem; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  [aria-label="Marcador"] output:hover { scale: 1; }
+}
+@media (forced-colors: active) {
+  main, [aria-label="Marcador"] output { border-color: CanvasText; }
+  h1 { color: CanvasText; -webkit-text-fill-color: CanvasText; filter: none; }
+  body::before, main::before, main::after { display: none; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; box-shadow: none !important; text-shadow: none !important; }
+  body { background: white; color: black; padding: 0; }
+  main, main > section[aria-labelledby], [aria-label="Marcador"] p, #game-message, #dealer-hand, details, output, #player-result, #dealer-result { background: white; color: black; border-color: #777; }
+  h1, h2, summary, main > h1 + p, #player-title + p { color: black; -webkit-text-fill-color: black; filter: none; }
+  main > button { display: none; }
+  body::before, main::before, main::after { display: none; }
+}
+/* Para repetir el pulso al modificar textContent, el JS debe reiniciar
+   .chip-update o usar Element.animate(). CSS no observa cambios de texto. */
