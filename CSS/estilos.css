@@ -1,0 +1,2617 @@
+/* ==========================================================================
+   TARJETA DORADA · VERSIÓN ENREDADA
+   Selectores intactos: .q9 .k2 .z4 .m1 .v8 .b6 .d3 .e5
+
+   MAPA DEL ENREDO
+   ---------------------------------------------------------------------------
+   reloj (html, 12 s) ──► --ang ──┬─► sin() / cos() ─► luz orbital, halo, flotación
+                                  ├─► conic-gradient ─► borde doble, medallones
+                                  └─► background-position de los textos metálicos
+
+   índice del hijo ──► --i ──► mod(--i, 2) ──► --dir (±1) ──► fase y sentido
+                                                              de giro por campo
+
+   :has() sobre la tarjeta ──► --glow / --tension (registradas, con transición)
+                          └──► color-mix() ──► --glow-hi ──► casi todo lo demás
+
+   ORDEN DEL ARCHIVO
+     A. Propiedades registradas y tokens
+     B. Capa base (aspecto estático; funciona en cualquier navegador)
+     C. Capa avanzada (@supports: reloj, trigonometría, estados)
+     D. Entrada escalonada (sibling-index() con respaldo nth-child)
+     E. Keyframes
+     F. Responsive
+     G. Accesibilidad y preferencias
+
+   Ganchos opcionales (no hacen falta en el HTML):
+     .e5.ok / .e5.error  (o data-estado="ok" | "error") cambian la paleta
+     select.v8           flecha dorada propia
+   ========================================================================== */
+
+
+/* ==========================================================================
+   A. PROPIEDADES REGISTRADAS Y TOKENS
+   ========================================================================== */
+
+@property --ang {                 /* reloj maestro, lo anima <html> */
+    syntax: "<angle>";
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@property --glow {                /* color de estado: transiciona entre paletas */
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #d4af37;
+}
+
+@property --tension {             /* 0 = reposo · 1 = botón pulsado */
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --i {                   /* posición del hijo dentro de la tarjeta */
+    syntax: "<integer>";
+    inherits: true;
+    initial-value: 0;
+}
+
+:root {
+    /* paleta original */
+    --a: #d4af37;
+    --b: #0a4d2a;
+    --c: #f5e9c8;
+    --d: #04210f;
+    --gold-light: #ffe9a3;
+    --gold-dark: #8c6b16;
+    --green-light: #126b3c;
+
+    /* paleta ampliada */
+    --gold-mid: #b58e25;
+    --gold-deep: #5b4310;
+    --gold-ink: #271b03;
+    --felt-0: #03170b;
+    --felt-1: #16804b;
+    --felt-2: #0b522e;
+    --felt-3: #06331b;
+    --ember: #e0674a;
+    --jade: #5fd38d;
+
+    /* metales */
+    --metal: linear-gradient(135deg, var(--gold-light), var(--a), #a8841c);
+    --metal-text: linear-gradient(
+        90deg,
+        var(--gold-mid) 0%,
+        var(--gold-light) 20%,
+        #fffbe8 28%,
+        var(--a) 44%,
+        var(--gold-mid) 60%,
+        var(--gold-light) 80%,
+        var(--gold-mid) 100%
+    );
+
+    /* geometría */
+    --r-card: 22px;
+    --r-field: 9px;
+    --r-btn: 10px;
+
+    /* movimiento */
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    /* texturas embebidas */
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .55 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ffe9a3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    color-scheme: dark;
+}
+
+/* rebote con muelle real cuando el navegador entiende linear() */
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --spring: linear(
+            0, .22 4%, .66 10%, 1.07 18%, 1.14 22%,
+            1.05 30%, .98 38%, 1.01 48%, 1 60%, 1
+        );
+    }
+}
+
+
+/* ==========================================================================
+   B. CAPA BASE (estática)
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    background:
+        radial-gradient(ellipse at 50% 20%, var(--felt-1) 0%, transparent 55%),
+        radial-gradient(circle at 10% 90%, var(--felt-2), transparent 40%),
+        radial-gradient(circle at 92% 8%, #0e6a3b66, transparent 35%),
+        linear-gradient(135deg, var(--felt-0), var(--d));
+    background-attachment: fixed;
+    scrollbar-color: var(--gold-mid) var(--d);
+}
+
+/* polvo dorado: tres capas de paralaje */
+html::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .4;
+    background-image:
+        radial-gradient(circle at 20% 30%, #ffe9a3 0 1.2px, transparent 2.4px),
+        radial-gradient(circle at 70% 80%, #d4af37 0 1px, transparent 2px),
+        radial-gradient(circle at 40% 60%, #ffe9a3 0 1.6px, transparent 3px),
+        radial-gradient(circle at 85% 20%, #d4af37 0 1px, transparent 2px),
+        radial-gradient(circle at 10% 85%, #fff4c9 0 .8px, transparent 1.8px),
+        radial-gradient(circle at 60% 10%, #ffe9a3 0 .8px, transparent 1.8px);
+    background-size:
+        420px 420px, 420px 420px,
+        640px 640px, 640px 640px,
+        260px 260px, 260px 260px;
+    animation: polvo 60s linear infinite;
+}
+
+/* rejilla de fieltro + viñeta */
+html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 50% 45%, transparent 38%, #000d 100%),
+        repeating-linear-gradient(45deg, #ffffff07 0 1px, transparent 1px 30px),
+        repeating-linear-gradient(-45deg, #ffffff07 0 1px, transparent 1px 30px);
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 25px;
+    font: 16px/1.5 Georgia, "Times New Roman", serif;
+    color: var(--c);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    background: var(--a);
+    color: var(--gold-ink);
+}
+
+/* ---- tarjeta ---------------------------------------------------------- */
+
+.q9 {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(92vw, 420px);
+    padding: 35px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    counter-reset: campo;
+    border: 3px solid var(--a);
+    border-radius: var(--r-card);
+    background: linear-gradient(145deg, #126039, var(--b) 55%, var(--felt-3));
+    box-shadow:
+        0 0 0 5px var(--d),
+        0 0 0 8px var(--gold-mid),
+        0 20px 60px #000c,
+        inset 0 0 35px #0006,
+        inset 0 1px 0 #ffe9a355;
+    animation: aparecer .8s var(--ease-out) backwards;
+}
+
+/* reflejo diagonal */
+.q9::before {
+    content: "";
+    position: absolute;
+    inset: -50% auto -50% 0;
+    z-index: 2;
+    width: 45%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #ffffff10 35%,
+        #fff3c92b 50%,
+        #ffffff10 65%,
+        transparent
+    );
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    transform: translateX(-250%) rotate(25deg);
+    animation: brillo 7s ease-in-out infinite;
+}
+
+/* marco interior con esquinas marcadas */
+.q9::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    z-index: 3;
+    border: 1px solid #d4af3760;
+    border-radius: calc(var(--r-card) - 9px);
+    pointer-events: none;
+    background:
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 0 / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 0 / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 0 / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 0 / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 100% / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 100% / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 100% / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 100% / 1px 22px no-repeat;
+    background-origin: border-box;
+}
+
+/* ---- texto metálico compartido --------------------------------------- */
+
+.k2,
+.z4 strong,
+.d3 {
+    color: var(--gold-light);
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .k2,
+    .z4 strong,
+    .d3 {
+        background-image: var(--metal-text);
+        background-size: 200% 100%;
+        background-repeat: repeat;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+/* ---- título ----------------------------------------------------------- */
+
+.k2 {
+    margin: 0 0 10px;
+    text-align: center;
+    text-indent: .12em;
+    font-size: 2.3rem;
+    line-height: 1.1;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    filter:
+        drop-shadow(0 2px 0 var(--gold-deep))
+        drop-shadow(0 6px 10px #000b);
+    animation:
+        subir .7s var(--ease-out) backwards,
+        destello 6s linear infinite;
+}
+
+.k2::after {
+    content: "◆";
+    display: block;
+    width: 70%;
+    margin: .35rem auto 0;
+    padding-block: 7px;
+    font-size: .4rem;
+    line-height: 1;
+    letter-spacing: 0;
+    text-indent: 0;
+    color: var(--a);
+    -webkit-text-fill-color: var(--a);
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            var(--a) 24%,
+            transparent 46%,
+            transparent 54%,
+            var(--a) 76%,
+            transparent
+        )
+        center / 100% 1px no-repeat;
+}
+
+/* ---- resultado superior ---------------------------------------------- */
+
+.z4 {
+    position: relative;
+    margin: 0;
+    padding: 15px;
+    text-align: center;
+    font-size: 1.2rem;
+    background:
+        linear-gradient(180deg, #ffffff0a, transparent 45%),
+        #04210f88;
+    border: 1px solid #d4af3766;
+    border-radius: 12px;
+    box-shadow:
+        inset 0 2px 10px #0005,
+        inset 0 -1px 0 #ffe9a31a,
+        0 1px 0 #ffffff0d;
+    transition:
+        border-color .3s ease,
+        box-shadow .3s ease,
+        transform .4s var(--ease-out);
+}
+
+.z4::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed #d4af3730;
+    border-radius: 9px;
+    pointer-events: none;
+}
+
+.z4 strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 2rem;
+    line-height: 1.15;
+    filter: drop-shadow(0 0 12px #d4af3766);
+    animation: destello 7s linear infinite reverse;
+}
+
+/* ---- etiquetas -------------------------------------------------------- */
+
+.m1 {
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    margin-top: 5px;
+    font-size: .8rem;
+    font-weight: bold;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    text-shadow: 0 1px 0 #0008;
+    transition: color .25s ease;
+}
+
+.m1::before {
+    counter-increment: campo;
+    content: counter(campo, upper-roman);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 1.9em;
+    height: 1.9em;
+    padding: 0 .45em;
+    font-size: .68rem;
+    letter-spacing: .04em;
+    color: var(--gold-ink);
+    text-shadow: none;
+    background: var(--metal);
+    border-radius: 999px;
+    box-shadow:
+        0 1px 0 #705313,
+        0 0 8px #d4af3744,
+        inset 0 1px 0 #fffbe0aa;
+    transition: transform .3s var(--spring), box-shadow .3s ease;
+}
+
+.m1::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, #d4af3788, transparent);
+}
+
+.m1:has(+ .v8:focus) {
+    color: #fff7d6;
+}
+
+.m1:has(+ .v8:focus)::before {
+    transform: scale(1.12) rotate(-6deg);
+    box-shadow:
+        0 1px 0 #705313,
+        0 0 14px #ffe9a3aa,
+        inset 0 1px 0 #fffbe0aa;
+}
+
+/* ---- campos ----------------------------------------------------------- */
+
+.v8 {
+    width: 100%;
+    padding: 13px 14px;
+    font: inherit;
+    color: var(--c);
+    caret-color: var(--gold-light);
+    background:
+        linear-gradient(180deg, #00000040, transparent 35%),
+        linear-gradient(135deg, #031b0d, #06371d);
+    border: 1px solid #a8841c;
+    border-radius: var(--r-field);
+    box-shadow:
+        inset 0 2px 7px #0008,
+        0 1px 0 #ffffff10;
+    -webkit-appearance: none;
+    appearance: none;
+    transition:
+        border-color .25s ease,
+        box-shadow .25s ease,
+        transform .25s var(--ease-out);
+}
+
+textarea.v8 {
+    min-height: 6.5em;
+    resize: vertical;
+}
+
+select.v8 {
+    padding-right: 42px;
+    cursor: pointer;
+    background-image:
+        var(--chevron),
+        linear-gradient(180deg, #00000040, transparent 35%),
+        linear-gradient(135deg, #031b0d, #06371d);
+    background-repeat: no-repeat;
+    background-position: right 15px center, 0 0, 0 0;
+    background-size: 12px 8px, 100% 100%, 100% 100%;
+}
+
+.v8 option {
+    color: var(--c);
+    background: #052a14;
+}
+
+.v8::placeholder {
+    color: #b9aa7d;
+    opacity: .7;
+    transition: opacity .25s ease;
+}
+
+.v8:hover {
+    border-color: var(--gold-light);
+}
+
+.v8:user-valid {
+    border-color: #7fbf6f;
+}
+
+.v8:user-invalid {
+    border-color: var(--ember);
+    box-shadow:
+        0 0 0 3px #e0674a33,
+        inset 0 2px 7px #0008;
+}
+
+.v8:focus {
+    outline: none;
+    border-color: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow:
+        0 0 0 3px #d4af3733,
+        0 0 15px #d4af3755,
+        inset 0 2px 7px #0008;
+}
+
+.v8:focus::placeholder {
+    opacity: .35;
+}
+
+.v8:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    filter: saturate(.5);
+}
+
+.v8[readonly] {
+    border-style: dashed;
+}
+
+.v8:-webkit-autofill,
+.v8:-webkit-autofill:hover,
+.v8:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--c);
+    caret-color: var(--gold-light);
+    -webkit-box-shadow: 0 0 0 1000px #052a14 inset;
+    transition: background-color 9999s ease-out;
+}
+
+/* ---- botón ------------------------------------------------------------ */
+
+.b6 {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-top: 12px;
+    padding: 16px;
+    font: 700 1.1rem Georgia, serif;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+    text-shadow: 0 1px 0 #ffffff66;
+    background:
+        linear-gradient(180deg, #ffffff4d 0%, #ffffff00 49%, #0000001f 51%, #00000000 100%),
+        var(--metal);
+    border: 1px solid var(--gold-light);
+    border-radius: var(--r-btn);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow:
+        0 5px 0 #705313,
+        0 8px 18px #0006,
+        inset 0 1px 0 #fffbe099,
+        inset 0 -2px 0 #0000002e;
+    transition:
+        transform .2s var(--ease-out),
+        box-shadow .2s ease,
+        filter .2s ease;
+}
+
+.b6::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, #ffffffaa 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform .8s var(--ease-out);
+}
+
+.b6::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    z-index: -1;
+    border: 1px solid #fff9;
+    border-radius: calc(var(--r-btn) - 3px);
+    opacity: 0;
+    animation: latido 3.2s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+    .b6:hover:not(:disabled) {
+        filter: brightness(1.15);
+        transform: translateY(-2px);
+        box-shadow:
+            0 5px 0 #705313,
+            0 0 22px #d4af3777,
+            inset 0 1px 0 #fffbe099,
+            inset 0 -2px 0 #0000002e;
+    }
+
+    .b6:hover:not(:disabled)::before {
+        transform: translateX(120%);
+    }
+
+    .z4:hover {
+        border-color: #d4af37aa;
+        transform: translateY(-1px);
+    }
+
+    .v8:hover:not(:focus):not(:disabled) {
+        box-shadow:
+            0 0 10px #d4af3722,
+            inset 0 2px 7px #0008;
+    }
+}
+
+.b6:active:not(:disabled) {
+    transform: translateY(3px);
+    filter: brightness(.97);
+    box-shadow:
+        0 2px 0 #705313,
+        inset 0 2px 6px #0004;
+}
+
+.b6:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+.b6:disabled,
+.b6[aria-disabled="true"] {
+    cursor: not-allowed;
+    filter: grayscale(.6) brightness(.7);
+    box-shadow:
+        0 3px 0 #3a2c0a,
+        inset 0 1px 0 #fffbe055;
+}
+
+.b6:disabled::after,
+.b6[aria-disabled="true"]::after {
+    animation: none;
+}
+
+/* ---- resultado -------------------------------------------------------- */
+
+.d3 {
+    margin: 12px 0 0;
+    min-height: 1.6em;
+    text-align: center;
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    filter:
+        drop-shadow(0 0 8px #d4af3788)
+        drop-shadow(0 0 25px #d4af3744);
+    animation:
+        subir .7s var(--ease-out) backwards,
+        destello 4.5s linear infinite;
+}
+
+.d3:not(:empty) {
+    animation:
+        resultado .5s var(--spring) backwards,
+        destello 4.5s linear infinite;
+}
+
+/* ---- mensajes --------------------------------------------------------- */
+
+.e5 {
+    margin: 0;
+    min-height: 1.4em;
+    text-align: center;
+    font-size: 1.1rem;
+    font-style: italic;
+    text-wrap: balance;
+    color: var(--gold-light);
+    opacity: .9;
+    transition: color .3s ease;
+}
+
+.e5::before,
+.e5::after {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 2.2em;
+    height: 1px;
+    margin: 0 .7em;
+    background: linear-gradient(90deg, transparent, #d4af3799);
+}
+
+.e5::after {
+    transform: scaleX(-1);
+}
+
+.e5:empty::before,
+.e5:empty::after {
+    display: none;
+}
+
+.e5:not(:empty) {
+    animation: fundir .5s var(--ease-out) backwards;
+}
+
+.e5.ok,
+.e5[data-estado="ok"] {
+    color: var(--jade);
+}
+
+.e5.error,
+.e5[data-estado="error"] {
+    color: var(--ember);
+}
+
+
+/* ==========================================================================
+   C. CAPA AVANZADA
+   Solo se activa si el navegador entiende trigonometría, mod(), color-mix()
+   y conic-gradient(). Si no, se queda la capa base tal cual.
+   ========================================================================== */
+
+@supports (width: calc(sin(1deg) * 1px))
+      and (width: calc(mod(5px, 2px) * 1))
+      and (color: color-mix(in oklab, red 50%, blue))
+      and (background: conic-gradient(from 1deg, red, blue)) {
+
+    /* ---- C1. reloj global y fondo vivo -------------------------------- */
+
+    html {
+        animation: reloj 12s linear infinite;
+        background:
+            radial-gradient(
+                ellipse 62% 52%
+                at calc(50% + 14% * cos(var(--ang))) calc(20% + 8% * sin(var(--ang) * 2)),
+                var(--felt-1) 0%,
+                transparent 70%
+            ),
+            radial-gradient(circle at 10% 90%, var(--felt-2), transparent 40%),
+            radial-gradient(circle at 92% 8%, #0e6a3b66, transparent 35%),
+            linear-gradient(135deg, var(--felt-0), var(--d));
+        background-attachment: fixed;
+    }
+
+    /* el polvo se mece en una lemniscata mientras sube */
+    html::before {
+        inset: -60px;
+        transform: translate(
+            calc(sin(var(--ang)) * 26px),
+            calc(cos(var(--ang) * 2) * 12px)
+        );
+    }
+
+    /* la viñeta respira */
+    html::after {
+        background:
+            radial-gradient(
+                ellipse at 50% 45%,
+                transparent calc(34% + 6% * sin(var(--ang) * 2)),
+                #000d 100%
+            ),
+            repeating-linear-gradient(45deg, #ffffff07 0 1px, transparent 1px 30px),
+            repeating-linear-gradient(-45deg, #ffffff07 0 1px, transparent 1px 30px);
+    }
+
+
+    /* ---- C2. tarjeta: derivados + máquina de estados ------------------ */
+
+    .q9 {
+        /* derivados: viven aquí porque dependen del --glow de ESTE elemento */
+        --halo: calc(.55 + .45 * sin(var(--ang) * 2));
+        --lx: calc(50% + 46% * cos(var(--ang)));
+        --ly: calc(50% + 46% * sin(var(--ang)));
+        --glow-hi: color-mix(in oklab, var(--glow) 55%, #fff);
+        --metal-text: linear-gradient(
+            90deg,
+            var(--gold-mid) 0%,
+            var(--glow-hi) 20%,
+            #fffbe8 28%,
+            var(--glow) 44%,
+            var(--gold-mid) 60%,
+            var(--glow-hi) 80%,
+            var(--gold-mid) 100%
+        );
+
+        border-color: transparent;
+        translate: 0 calc(sin(var(--ang) * 2) * 2.5px);
+        transition: --glow .6s ease, --tension .4s ease;
+
+        box-shadow:
+            0 0 0 5px var(--d),
+            0 0 0 8px var(--gold-mid),
+            0 20px 60px #000c,
+            0 0 calc(28px + 44px * var(--halo) + 36px * var(--tension))
+                color-mix(
+                    in oklab,
+                    var(--glow) calc(10% + 20% * var(--halo) + 25% * var(--tension)),
+                    transparent
+                ),
+            inset 0 0 35px #0006,
+            inset 0 1px 0 #ffe9a355;
+
+        /* de arriba abajo: ruido · luz orbital · brillo cenital · fieltro
+           · destello contrarrotante (borde) · metal giratorio (borde) */
+        background-image:
+            var(--noise),
+            radial-gradient(
+                70% 55% at var(--lx) var(--ly),
+                color-mix(in oklab, var(--glow) 16%, transparent),
+                transparent 70%
+            ),
+            radial-gradient(120% 70% at 50% -10%, #ffffff14, transparent 60%),
+            linear-gradient(145deg, #126039, var(--b) 55%, var(--felt-3)),
+            conic-gradient(
+                from calc(var(--ang) * -2),
+                transparent 0 32%,
+                var(--glow-hi) 38%,
+                transparent 44% 100%
+            ),
+            conic-gradient(
+                from var(--ang),
+                var(--gold-dark),
+                var(--glow-hi),
+                var(--glow),
+                var(--gold-dark),
+                var(--glow),
+                var(--glow-hi),
+                var(--gold-dark)
+            );
+        background-size: 180px 180px, auto, auto, auto, auto, auto;
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+        background-origin:
+            padding-box, padding-box, padding-box, padding-box, border-box, border-box;
+        background-clip:
+            padding-box, padding-box, padding-box, padding-box, border-box, border-box;
+    }
+
+    /* estados. El orden importa: gana el último que coincida */
+    .q9:has(.d3:not(:empty)) { --glow: var(--gold-light); }
+    .q9:has(.v8:user-valid)  { --glow: color-mix(in oklab, var(--a) 80%, var(--jade)); }
+    .q9:has(.v8:focus)       { --glow: var(--gold-light); --tension: .35; }
+    .q9:has(.v8:user-invalid){ --glow: var(--ember);      --tension: .6; }
+    .q9:has(.e5.ok, .e5[data-estado="ok"])       { --glow: var(--jade); }
+    .q9:has(.e5.error, .e5[data-estado="error"]) { --glow: var(--ember); --tension: .8; }
+    .q9:has(.b6:active)      { --tension: 1; }
+
+    /* marco interior: anillo de guiones que marchan + esquinas */
+    .q9::after {
+        padding: 1px;
+        border: 0;
+        background:
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 0 / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 0 / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 0 / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 0 / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 100% / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 100% / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 100% / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 100% / 1px 22px no-repeat,
+            repeating-conic-gradient(
+                from calc(var(--ang) * -1),
+                color-mix(in oklab, var(--glow-hi) 80%, transparent) 0 2.5deg,
+                color-mix(in oklab, var(--glow) 12%, transparent) 2.5deg 8deg
+            );
+        background-origin: border-box;
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+    }
+
+
+    /* ---- C3. texto metálico guiado por el reloj ----------------------- */
+
+    .k2,
+    .z4 strong,
+    .d3 {
+        background-size: 260% 100%;
+    }
+
+    .k2 {
+        background-position: calc(50% + 50% * sin(var(--ang) * 2)) 0;
+        animation: subir .7s var(--ease-out) backwards;
+    }
+
+    .k2::after {
+        color: var(--glow);
+        -webkit-text-fill-color: var(--glow);
+        background:
+            linear-gradient(
+                90deg,
+                transparent,
+                var(--glow) 24%,
+                transparent 46%,
+                transparent 54%,
+                var(--glow) 76%,
+                transparent
+            )
+            center / 100% 1px no-repeat;
+    }
+
+    .z4 {
+        border-color: color-mix(in oklab, var(--glow) 40%, transparent);
+    }
+
+    .z4::before {
+        border-color: color-mix(in oklab, var(--glow) 22%, transparent);
+    }
+
+    .z4 strong {
+        background-position: calc(50% - 50% * sin(var(--ang) * 2 + 60deg)) 0;
+        animation: none;
+        filter: drop-shadow(
+            0 0 calc(10px + 14px * var(--tension))
+            color-mix(in oklab, var(--glow) 55%, transparent)
+        );
+    }
+
+    .d3 {
+        background-position: calc(50% + 50% * cos(var(--ang) * 3)) 0;
+        animation: subir .7s var(--ease-out) backwards;
+        filter:
+            drop-shadow(0 0 8px color-mix(in oklab, var(--glow) 55%, transparent))
+            drop-shadow(
+                0 0 calc(22px + 14px * var(--tension))
+                color-mix(in oklab, var(--glow) 28%, transparent)
+            );
+    }
+
+    .d3:not(:empty) {
+        animation: resultado .5s var(--spring) backwards;
+    }
+
+
+    /* ---- C4. etiquetas: medallón de metal giratorio + contador -------- */
+
+    .m1::before {
+        background: conic-gradient(
+            from calc(var(--ang) * 3 + var(--i) * 60deg),
+            var(--gold-light), var(--a), #a8841c,
+            var(--gold-light), var(--a), #a8841c,
+            var(--gold-light)
+        );
+        box-shadow:
+            0 1px 0 #705313,
+            0 0 calc(7px + 7px * var(--tension))
+                color-mix(in oklab, var(--glow) 50%, transparent),
+            inset 0 1px 0 #fffbe0aa;
+    }
+
+    .m1::after {
+        content: counter(campo, decimal-leading-zero);
+        height: auto;
+        font-size: .6rem;
+        line-height: 1;
+        letter-spacing: .2em;
+        text-align: right;
+        color: color-mix(in oklab, var(--glow) 65%, transparent);
+        background:
+            linear-gradient(
+                90deg,
+                color-mix(in oklab, var(--glow) 55%, transparent),
+                transparent
+            )
+            left center / calc(100% - 2.8em) 1px no-repeat;
+    }
+
+
+    /* ---- C5. campos: ola y destello propios de cada hijo -------------- */
+
+    .v8 {
+        --dir: calc(1 - 2 * mod(var(--i), 2));   /* +1 / -1 según paridad */
+        --w: calc(.5 + .5 * sin(var(--ang) * 2 * var(--dir) - var(--i) * 55deg));
+        --campo-bg:
+            radial-gradient(
+                90px 46px
+                at calc(50% + 55% * sin(var(--ang) * 2 * var(--dir) + var(--i) * 70deg)) 0%,
+                color-mix(in oklab, var(--glow-hi) 16%, transparent),
+                transparent
+            ),
+            linear-gradient(180deg, #00000040, transparent 35%),
+            linear-gradient(135deg, #031b0d, #06371d);
+        background-image: var(--campo-bg);
+        border-color: color-mix(in oklab, #a8841c, var(--glow) calc(var(--w) * 38%));
+    }
+
+    select.v8 {
+        background-image: var(--chevron), var(--campo-bg);
+        background-size: 12px 8px, 100% 100%, 100% 100%, 100% 100%;
+        background-position: right 15px center, 0 0, 0 0, 0 0;
+    }
+
+    .v8:focus {
+        border-color: var(--glow-hi);
+        box-shadow:
+            0 0 0 3px color-mix(in oklab, var(--glow) 24%, transparent),
+            0 0 calc(12px + 14px * var(--tension))
+                color-mix(in oklab, var(--glow) 42%, transparent),
+            inset 0 2px 7px #0008;
+    }
+
+    .v8:user-invalid {
+        border-color: var(--ember);
+    }
+
+
+    /* ---- C6. botón: reflejo que viaja + tensión al pulsar ------------- */
+
+    .b6 {
+        background:
+            radial-gradient(
+                60px 40px
+                at calc(50% + 46% * cos(var(--ang) * 2)) calc(38% + 14% * sin(var(--ang) * 4)),
+                #ffffffb0,
+                transparent
+            ),
+            linear-gradient(180deg, #ffffff4d 0%, #ffffff00 49%, #0000001f 51%, #00000000 100%),
+            var(--metal);
+    }
+
+
+    /* ---- C7. mensajes ------------------------------------------------- */
+
+    .e5::before,
+    .e5::after {
+        background: linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in oklab, var(--glow) 60%, transparent)
+        );
+    }
+}
+
+
+/* ==========================================================================
+   D. ENTRADA ESCALONADA
+   ========================================================================== */
+
+.q9 > * {
+    animation: subir .7s var(--ease-out) backwards;
+}
+
+/* respaldo: índices a mano */
+.q9 > :nth-child(1)  { --i: 0; }
+.q9 > :nth-child(2)  { --i: 1; }
+.q9 > :nth-child(3)  { --i: 2; }
+.q9 > :nth-child(4)  { --i: 3; }
+.q9 > :nth-child(5)  { --i: 4; }
+.q9 > :nth-child(6)  { --i: 5; }
+.q9 > :nth-child(7)  { --i: 6; }
+.q9 > :nth-child(8)  { --i: 7; }
+.q9 > :nth-child(9)  { --i: 8; }
+.q9 > :nth-child(10) { --i: 9; }
+.q9 > :nth-child(11) { --i: 10; }
+.q9 > :nth-child(12) { --i: 11; }
+
+/* si el navegador conoce sibling-index(), ya no hace falta contar a mano */
+@supports (width: calc(sibling-index() * 1px)) {
+    .q9 > * {
+        --i: calc(sibling-index() - 1);
+    }
+}
+
+/* va después de todos los `animation:` para que el retardo no se pierda */
+.q9 > * {
+    animation-delay: calc(.12s + var(--i, 0) * 70ms);
+}
+
+
+/* ==========================================================================
+   E. KEYFRAMES
+   ========================================================================== */
+
+@keyframes reloj {
+    to {
+        --ang: 360deg;
+    }
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes subir {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fundir {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: .9;
+        transform: translateY(0);
+    }
+}
+
+@keyframes resultado {
+    from {
+        opacity: 0;
+        transform: scale(.7);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes brillo {
+    0%, 60% {
+        transform: translateX(-250%) rotate(25deg);
+    }
+    100% {
+        transform: translateX(450%) rotate(25deg);
+    }
+}
+
+@keyframes destello {
+    to {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes latido {
+    0%, 100% {
+        opacity: 0;
+    }
+    50% {
+        opacity: .65;
+    }
+}
+
+@keyframes polvo {
+    to {
+        background-position:
+            0 -420px, 0 -420px,
+            0 -640px, 0 -640px,
+            0 -260px, 0 -260px;
+    }
+}
+
+
+/* ==========================================================================
+   F. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 480px) {
+    .q9 {
+        padding: 25px 20px;
+        border-radius: 17px;
+    }
+
+    .q9::after {
+        border-radius: 9px;
+    }
+
+    .k2 {
+        font-size: 1.9rem;
+    }
+
+    .z4 strong {
+        font-size: 1.7rem;
+    }
+
+    .d3 {
+        font-size: 2rem;
+    }
+
+    .b6 {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 400px) {
+    .k2 {
+        font-size: 1.55rem;
+        letter-spacing: .08em;
+    }
+
+    .m1 {
+        letter-spacing: .12em;
+    }
+
+    .m1::after {
+        display: none;
+    }
+
+    .d3 {
+        font-size: 1.75rem;
+    }
+}
+
+@media (max-height: 700px) {
+    body {
+        place-items: start center;
+    }
+}
+
+@media (pointer: coarse) {
+    .v8,
+    .b6 {
+        min-height: 48px;
+    }
+}
+
+
+/* ==========================================================================
+   G. ACCESIBILIDAD Y PREFERENCIAS
+   ========================================================================== */
+
+@media (prefers-contrast: more) {
+    :root {
+        --c: #fffbe8;
+    }
+
+    html::before,
+    .q9::before {
+        display: none;
+    }
+
+    .z4,
+    .v8 {
+        border-color: var(--gold-light);
+    }
+
+    .v8::placeholder {
+        color: #e6d9a8;
+        opacity: 1;
+    }
+}
+
+@media (forced-colors: active) {
+    .q9 {
+        border-color: CanvasText;
+        translate: none;
+    }
+
+    .q9::after {
+        display: none;
+    }
+
+    .k2,
+    .z4 strong,
+    .d3 {
+        background: none;
+        color: CanvasText;
+        -webkit-text-fill-color: currentColor;
+        filter: none;
+    }
+
+    .b6 {
+        border: 2px solid ButtonText;
+        background: ButtonFace;
+    }
+}
+
+/* sin animaciones el reloj se detiene en 0deg: el resultado sigue siendo
+   una composición válida, solo que quieta */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    html::before {
+        display: none;
+    }
+
+    .q9 {
+        translate: none;
+    }
+}
+
+@media print {
+    html {
+        background: #fff;
+        animation: none;
+    }
+
+    html::before,
+    html::after,
+    .q9::before,
+    .q9::after {
+        display: none;
+    }
+
+    .q9 {
+        color: #000;
+        background: #fff;
+        border: 2px solid #000;
+        box-shadow: none;
+        translate: none;
+    }
+
+    .k2,
+    .z4 strong,
+    .d3,
+    .m1,
+    .e5 {
+        color: #000;
+        -webkit-text-fill-color: #000;
+        background: none;
+        filter: none;
+        text-shadow: none;
+    }
+}/* ==========================================================================
+   TARJETA DORADA · VERSIÓN ENREDADA
+   Selectores intactos: .q9 .k2 .z4 .m1 .v8 .b6 .d3 .e5
+
+   MAPA DEL ENREDO
+   ---------------------------------------------------------------------------
+   reloj (html, 12 s) ──► --ang ──┬─► sin() / cos() ─► luz orbital, halo, flotación
+                                  ├─► conic-gradient ─► borde doble, medallones
+                                  └─► background-position de los textos metálicos
+
+   índice del hijo ──► --i ──► mod(--i, 2) ──► --dir (±1) ──► fase y sentido
+                                                              de giro por campo
+
+   :has() sobre la tarjeta ──► --glow / --tension (registradas, con transición)
+                          └──► color-mix() ──► --glow-hi ──► casi todo lo demás
+
+   ORDEN DEL ARCHIVO
+     A. Propiedades registradas y tokens
+     B. Capa base (aspecto estático; funciona en cualquier navegador)
+     C. Capa avanzada (@supports: reloj, trigonometría, estados)
+     D. Entrada escalonada (sibling-index() con respaldo nth-child)
+     E. Keyframes
+     F. Responsive
+     G. Accesibilidad y preferencias
+
+   Ganchos opcionales (no hacen falta en el HTML):
+     .e5.ok / .e5.error  (o data-estado="ok" | "error") cambian la paleta
+     select.v8           flecha dorada propia
+   ========================================================================== */
+
+
+/* ==========================================================================
+   A. PROPIEDADES REGISTRADAS Y TOKENS
+   ========================================================================== */
+
+@property --ang {                 /* reloj maestro, lo anima <html> */
+    syntax: "<angle>";
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@property --glow {                /* color de estado: transiciona entre paletas */
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #d4af37;
+}
+
+@property --tension {             /* 0 = reposo · 1 = botón pulsado */
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --i {                   /* posición del hijo dentro de la tarjeta */
+    syntax: "<integer>";
+    inherits: true;
+    initial-value: 0;
+}
+
+:root {
+    /* paleta original */
+    --a: #d4af37;
+    --b: #0a4d2a;
+    --c: #f5e9c8;
+    --d: #04210f;
+    --gold-light: #ffe9a3;
+    --gold-dark: #8c6b16;
+    --green-light: #126b3c;
+
+    /* paleta ampliada */
+    --gold-mid: #b58e25;
+    --gold-deep: #5b4310;
+    --gold-ink: #271b03;
+    --felt-0: #03170b;
+    --felt-1: #16804b;
+    --felt-2: #0b522e;
+    --felt-3: #06331b;
+    --ember: #e0674a;
+    --jade: #5fd38d;
+
+    /* metales */
+    --metal: linear-gradient(135deg, var(--gold-light), var(--a), #a8841c);
+    --metal-text: linear-gradient(
+        90deg,
+        var(--gold-mid) 0%,
+        var(--gold-light) 20%,
+        #fffbe8 28%,
+        var(--a) 44%,
+        var(--gold-mid) 60%,
+        var(--gold-light) 80%,
+        var(--gold-mid) 100%
+    );
+
+    /* geometría */
+    --r-card: 22px;
+    --r-field: 9px;
+    --r-btn: 10px;
+
+    /* movimiento */
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    /* texturas embebidas */
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .55 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ffe9a3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+    color-scheme: dark;
+}
+
+/* rebote con muelle real cuando el navegador entiende linear() */
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --spring: linear(
+            0, .22 4%, .66 10%, 1.07 18%, 1.14 22%,
+            1.05 30%, .98 38%, 1.01 48%, 1 60%, 1
+        );
+    }
+}
+
+
+/* ==========================================================================
+   B. CAPA BASE (estática)
+   ========================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    background:
+        radial-gradient(ellipse at 50% 20%, var(--felt-1) 0%, transparent 55%),
+        radial-gradient(circle at 10% 90%, var(--felt-2), transparent 40%),
+        radial-gradient(circle at 92% 8%, #0e6a3b66, transparent 35%),
+        linear-gradient(135deg, var(--felt-0), var(--d));
+    background-attachment: fixed;
+    scrollbar-color: var(--gold-mid) var(--d);
+}
+
+/* polvo dorado: tres capas de paralaje */
+html::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: .4;
+    background-image:
+        radial-gradient(circle at 20% 30%, #ffe9a3 0 1.2px, transparent 2.4px),
+        radial-gradient(circle at 70% 80%, #d4af37 0 1px, transparent 2px),
+        radial-gradient(circle at 40% 60%, #ffe9a3 0 1.6px, transparent 3px),
+        radial-gradient(circle at 85% 20%, #d4af37 0 1px, transparent 2px),
+        radial-gradient(circle at 10% 85%, #fff4c9 0 .8px, transparent 1.8px),
+        radial-gradient(circle at 60% 10%, #ffe9a3 0 .8px, transparent 1.8px);
+    background-size:
+        420px 420px, 420px 420px,
+        640px 640px, 640px 640px,
+        260px 260px, 260px 260px;
+    animation: polvo 60s linear infinite;
+}
+
+/* rejilla de fieltro + viñeta */
+html::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 50% 45%, transparent 38%, #000d 100%),
+        repeating-linear-gradient(45deg, #ffffff07 0 1px, transparent 1px 30px),
+        repeating-linear-gradient(-45deg, #ffffff07 0 1px, transparent 1px 30px);
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 25px;
+    font: 16px/1.5 Georgia, "Times New Roman", serif;
+    color: var(--c);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    background: var(--a);
+    color: var(--gold-ink);
+}
+
+/* ---- tarjeta ---------------------------------------------------------- */
+
+.q9 {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(92vw, 420px);
+    padding: 35px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    counter-reset: campo;
+    border: 3px solid var(--a);
+    border-radius: var(--r-card);
+    background: linear-gradient(145deg, #126039, var(--b) 55%, var(--felt-3));
+    box-shadow:
+        0 0 0 5px var(--d),
+        0 0 0 8px var(--gold-mid),
+        0 20px 60px #000c,
+        inset 0 0 35px #0006,
+        inset 0 1px 0 #ffe9a355;
+    animation: aparecer .8s var(--ease-out) backwards;
+}
+
+/* reflejo diagonal */
+.q9::before {
+    content: "";
+    position: absolute;
+    inset: -50% auto -50% 0;
+    z-index: 2;
+    width: 45%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #ffffff10 35%,
+        #fff3c92b 50%,
+        #ffffff10 65%,
+        transparent
+    );
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    transform: translateX(-250%) rotate(25deg);
+    animation: brillo 7s ease-in-out infinite;
+}
+
+/* marco interior con esquinas marcadas */
+.q9::after {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    z-index: 3;
+    border: 1px solid #d4af3760;
+    border-radius: calc(var(--r-card) - 9px);
+    pointer-events: none;
+    background:
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 0 / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 0 / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 0 / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 0 / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 100% / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 0 100% / 1px 22px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 100% / 22px 1px no-repeat,
+        linear-gradient(var(--gold-light), var(--gold-light)) 100% 100% / 1px 22px no-repeat;
+    background-origin: border-box;
+}
+
+/* ---- texto metálico compartido --------------------------------------- */
+
+.k2,
+.z4 strong,
+.d3 {
+    color: var(--gold-light);
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .k2,
+    .z4 strong,
+    .d3 {
+        background-image: var(--metal-text);
+        background-size: 200% 100%;
+        background-repeat: repeat;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+}
+
+/* ---- título ----------------------------------------------------------- */
+
+.k2 {
+    margin: 0 0 10px;
+    text-align: center;
+    text-indent: .12em;
+    font-size: 2.3rem;
+    line-height: 1.1;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    filter:
+        drop-shadow(0 2px 0 var(--gold-deep))
+        drop-shadow(0 6px 10px #000b);
+    animation:
+        subir .7s var(--ease-out) backwards,
+        destello 6s linear infinite;
+}
+
+.k2::after {
+    content: "◆";
+    display: block;
+    width: 70%;
+    margin: .35rem auto 0;
+    padding-block: 7px;
+    font-size: .4rem;
+    line-height: 1;
+    letter-spacing: 0;
+    text-indent: 0;
+    color: var(--a);
+    -webkit-text-fill-color: var(--a);
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            var(--a) 24%,
+            transparent 46%,
+            transparent 54%,
+            var(--a) 76%,
+            transparent
+        )
+        center / 100% 1px no-repeat;
+}
+
+/* ---- resultado superior ---------------------------------------------- */
+
+.z4 {
+    position: relative;
+    margin: 0;
+    padding: 15px;
+    text-align: center;
+    font-size: 1.2rem;
+    background:
+        linear-gradient(180deg, #ffffff0a, transparent 45%),
+        #04210f88;
+    border: 1px solid #d4af3766;
+    border-radius: 12px;
+    box-shadow:
+        inset 0 2px 10px #0005,
+        inset 0 -1px 0 #ffe9a31a,
+        0 1px 0 #ffffff0d;
+    transition:
+        border-color .3s ease,
+        box-shadow .3s ease,
+        transform .4s var(--ease-out);
+}
+
+.z4::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed #d4af3730;
+    border-radius: 9px;
+    pointer-events: none;
+}
+
+.z4 strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 2rem;
+    line-height: 1.15;
+    filter: drop-shadow(0 0 12px #d4af3766);
+    animation: destello 7s linear infinite reverse;
+}
+
+/* ---- etiquetas -------------------------------------------------------- */
+
+.m1 {
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    margin-top: 5px;
+    font-size: .8rem;
+    font-weight: bold;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    text-shadow: 0 1px 0 #0008;
+    transition: color .25s ease;
+}
+
+.m1::before {
+    counter-increment: campo;
+    content: counter(campo, upper-roman);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 1.9em;
+    height: 1.9em;
+    padding: 0 .45em;
+    font-size: .68rem;
+    letter-spacing: .04em;
+    color: var(--gold-ink);
+    text-shadow: none;
+    background: var(--metal);
+    border-radius: 999px;
+    box-shadow:
+        0 1px 0 #705313,
+        0 0 8px #d4af3744,
+        inset 0 1px 0 #fffbe0aa;
+    transition: transform .3s var(--spring), box-shadow .3s ease;
+}
+
+.m1::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, #d4af3788, transparent);
+}
+
+.m1:has(+ .v8:focus) {
+    color: #fff7d6;
+}
+
+.m1:has(+ .v8:focus)::before {
+    transform: scale(1.12) rotate(-6deg);
+    box-shadow:
+        0 1px 0 #705313,
+        0 0 14px #ffe9a3aa,
+        inset 0 1px 0 #fffbe0aa;
+}
+
+/* ---- campos ----------------------------------------------------------- */
+
+.v8 {
+    width: 100%;
+    padding: 13px 14px;
+    font: inherit;
+    color: var(--c);
+    caret-color: var(--gold-light);
+    background:
+        linear-gradient(180deg, #00000040, transparent 35%),
+        linear-gradient(135deg, #031b0d, #06371d);
+    border: 1px solid #a8841c;
+    border-radius: var(--r-field);
+    box-shadow:
+        inset 0 2px 7px #0008,
+        0 1px 0 #ffffff10;
+    -webkit-appearance: none;
+    appearance: none;
+    transition:
+        border-color .25s ease,
+        box-shadow .25s ease,
+        transform .25s var(--ease-out);
+}
+
+textarea.v8 {
+    min-height: 6.5em;
+    resize: vertical;
+}
+
+select.v8 {
+    padding-right: 42px;
+    cursor: pointer;
+    background-image:
+        var(--chevron),
+        linear-gradient(180deg, #00000040, transparent 35%),
+        linear-gradient(135deg, #031b0d, #06371d);
+    background-repeat: no-repeat;
+    background-position: right 15px center, 0 0, 0 0;
+    background-size: 12px 8px, 100% 100%, 100% 100%;
+}
+
+.v8 option {
+    color: var(--c);
+    background: #052a14;
+}
+
+.v8::placeholder {
+    color: #b9aa7d;
+    opacity: .7;
+    transition: opacity .25s ease;
+}
+
+.v8:hover {
+    border-color: var(--gold-light);
+}
+
+.v8:user-valid {
+    border-color: #7fbf6f;
+}
+
+.v8:user-invalid {
+    border-color: var(--ember);
+    box-shadow:
+        0 0 0 3px #e0674a33,
+        inset 0 2px 7px #0008;
+}
+
+.v8:focus {
+    outline: none;
+    border-color: var(--gold-light);
+    transform: translateY(-1px);
+    box-shadow:
+        0 0 0 3px #d4af3733,
+        0 0 15px #d4af3755,
+        inset 0 2px 7px #0008;
+}
+
+.v8:focus::placeholder {
+    opacity: .35;
+}
+
+.v8:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    filter: saturate(.5);
+}
+
+.v8[readonly] {
+    border-style: dashed;
+}
+
+.v8:-webkit-autofill,
+.v8:-webkit-autofill:hover,
+.v8:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--c);
+    caret-color: var(--gold-light);
+    -webkit-box-shadow: 0 0 0 1000px #052a14 inset;
+    transition: background-color 9999s ease-out;
+}
+
+/* ---- botón ------------------------------------------------------------ */
+
+.b6 {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-top: 12px;
+    padding: 16px;
+    font: 700 1.1rem Georgia, serif;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--gold-ink);
+    text-shadow: 0 1px 0 #ffffff66;
+    background:
+        linear-gradient(180deg, #ffffff4d 0%, #ffffff00 49%, #0000001f 51%, #00000000 100%),
+        var(--metal);
+    border: 1px solid var(--gold-light);
+    border-radius: var(--r-btn);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow:
+        0 5px 0 #705313,
+        0 8px 18px #0006,
+        inset 0 1px 0 #fffbe099,
+        inset 0 -2px 0 #0000002e;
+    transition:
+        transform .2s var(--ease-out),
+        box-shadow .2s ease,
+        filter .2s ease;
+}
+
+.b6::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, #ffffffaa 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform .8s var(--ease-out);
+}
+
+.b6::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    z-index: -1;
+    border: 1px solid #fff9;
+    border-radius: calc(var(--r-btn) - 3px);
+    opacity: 0;
+    animation: latido 3.2s ease-in-out infinite;
+}
+
+@media (hover: hover) {
+    .b6:hover:not(:disabled) {
+        filter: brightness(1.15);
+        transform: translateY(-2px);
+        box-shadow:
+            0 5px 0 #705313,
+            0 0 22px #d4af3777,
+            inset 0 1px 0 #fffbe099,
+            inset 0 -2px 0 #0000002e;
+    }
+
+    .b6:hover:not(:disabled)::before {
+        transform: translateX(120%);
+    }
+
+    .z4:hover {
+        border-color: #d4af37aa;
+        transform: translateY(-1px);
+    }
+
+    .v8:hover:not(:focus):not(:disabled) {
+        box-shadow:
+            0 0 10px #d4af3722,
+            inset 0 2px 7px #0008;
+    }
+}
+
+.b6:active:not(:disabled) {
+    transform: translateY(3px);
+    filter: brightness(.97);
+    box-shadow:
+        0 2px 0 #705313,
+        inset 0 2px 6px #0004;
+}
+
+.b6:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: 3px;
+}
+
+.b6:disabled,
+.b6[aria-disabled="true"] {
+    cursor: not-allowed;
+    filter: grayscale(.6) brightness(.7);
+    box-shadow:
+        0 3px 0 #3a2c0a,
+        inset 0 1px 0 #fffbe055;
+}
+
+.b6:disabled::after,
+.b6[aria-disabled="true"]::after {
+    animation: none;
+}
+
+/* ---- resultado -------------------------------------------------------- */
+
+.d3 {
+    margin: 12px 0 0;
+    min-height: 1.6em;
+    text-align: center;
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    filter:
+        drop-shadow(0 0 8px #d4af3788)
+        drop-shadow(0 0 25px #d4af3744);
+    animation:
+        subir .7s var(--ease-out) backwards,
+        destello 4.5s linear infinite;
+}
+
+.d3:not(:empty) {
+    animation:
+        resultado .5s var(--spring) backwards,
+        destello 4.5s linear infinite;
+}
+
+/* ---- mensajes --------------------------------------------------------- */
+
+.e5 {
+    margin: 0;
+    min-height: 1.4em;
+    text-align: center;
+    font-size: 1.1rem;
+    font-style: italic;
+    text-wrap: balance;
+    color: var(--gold-light);
+    opacity: .9;
+    transition: color .3s ease;
+}
+
+.e5::before,
+.e5::after {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 2.2em;
+    height: 1px;
+    margin: 0 .7em;
+    background: linear-gradient(90deg, transparent, #d4af3799);
+}
+
+.e5::after {
+    transform: scaleX(-1);
+}
+
+.e5:empty::before,
+.e5:empty::after {
+    display: none;
+}
+
+.e5:not(:empty) {
+    animation: fundir .5s var(--ease-out) backwards;
+}
+
+.e5.ok,
+.e5[data-estado="ok"] {
+    color: var(--jade);
+}
+
+.e5.error,
+.e5[data-estado="error"] {
+    color: var(--ember);
+}
+
+
+/* ==========================================================================
+   C. CAPA AVANZADA
+   Solo se activa si el navegador entiende trigonometría, mod(), color-mix()
+   y conic-gradient(). Si no, se queda la capa base tal cual.
+   ========================================================================== */
+
+@supports (width: calc(sin(1deg) * 1px))
+      and (width: calc(mod(5px, 2px) * 1))
+      and (color: color-mix(in oklab, red 50%, blue))
+      and (background: conic-gradient(from 1deg, red, blue)) {
+
+    /* ---- C1. reloj global y fondo vivo -------------------------------- */
+
+    html {
+        animation: reloj 12s linear infinite;
+        background:
+            radial-gradient(
+                ellipse 62% 52%
+                at calc(50% + 14% * cos(var(--ang))) calc(20% + 8% * sin(var(--ang) * 2)),
+                var(--felt-1) 0%,
+                transparent 70%
+            ),
+            radial-gradient(circle at 10% 90%, var(--felt-2), transparent 40%),
+            radial-gradient(circle at 92% 8%, #0e6a3b66, transparent 35%),
+            linear-gradient(135deg, var(--felt-0), var(--d));
+        background-attachment: fixed;
+    }
+
+    /* el polvo se mece en una lemniscata mientras sube */
+    html::before {
+        inset: -60px;
+        transform: translate(
+            calc(sin(var(--ang)) * 26px),
+            calc(cos(var(--ang) * 2) * 12px)
+        );
+    }
+
+    /* la viñeta respira */
+    html::after {
+        background:
+            radial-gradient(
+                ellipse at 50% 45%,
+                transparent calc(34% + 6% * sin(var(--ang) * 2)),
+                #000d 100%
+            ),
+            repeating-linear-gradient(45deg, #ffffff07 0 1px, transparent 1px 30px),
+            repeating-linear-gradient(-45deg, #ffffff07 0 1px, transparent 1px 30px);
+    }
+
+
+    /* ---- C2. tarjeta: derivados + máquina de estados ------------------ */
+
+    .q9 {
+        /* derivados: viven aquí porque dependen del --glow de ESTE elemento */
+        --halo: calc(.55 + .45 * sin(var(--ang) * 2));
+        --lx: calc(50% + 46% * cos(var(--ang)));
+        --ly: calc(50% + 46% * sin(var(--ang)));
+        --glow-hi: color-mix(in oklab, var(--glow) 55%, #fff);
+        --metal-text: linear-gradient(
+            90deg,
+            var(--gold-mid) 0%,
+            var(--glow-hi) 20%,
+            #fffbe8 28%,
+            var(--glow) 44%,
+            var(--gold-mid) 60%,
+            var(--glow-hi) 80%,
+            var(--gold-mid) 100%
+        );
+
+        border-color: transparent;
+        translate: 0 calc(sin(var(--ang) * 2) * 2.5px);
+        transition: --glow .6s ease, --tension .4s ease;
+
+        box-shadow:
+            0 0 0 5px var(--d),
+            0 0 0 8px var(--gold-mid),
+            0 20px 60px #000c,
+            0 0 calc(28px + 44px * var(--halo) + 36px * var(--tension))
+                color-mix(
+                    in oklab,
+                    var(--glow) calc(10% + 20% * var(--halo) + 25% * var(--tension)),
+                    transparent
+                ),
+            inset 0 0 35px #0006,
+            inset 0 1px 0 #ffe9a355;
+
+        /* de arriba abajo: ruido · luz orbital · brillo cenital · fieltro
+           · destello contrarrotante (borde) · metal giratorio (borde) */
+        background-image:
+            var(--noise),
+            radial-gradient(
+                70% 55% at var(--lx) var(--ly),
+                color-mix(in oklab, var(--glow) 16%, transparent),
+                transparent 70%
+            ),
+            radial-gradient(120% 70% at 50% -10%, #ffffff14, transparent 60%),
+            linear-gradient(145deg, #126039, var(--b) 55%, var(--felt-3)),
+            conic-gradient(
+                from calc(var(--ang) * -2),
+                transparent 0 32%,
+                var(--glow-hi) 38%,
+                transparent 44% 100%
+            ),
+            conic-gradient(
+                from var(--ang),
+                var(--gold-dark),
+                var(--glow-hi),
+                var(--glow),
+                var(--gold-dark),
+                var(--glow),
+                var(--glow-hi),
+                var(--gold-dark)
+            );
+        background-size: 180px 180px, auto, auto, auto, auto, auto;
+        background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+        background-origin:
+            padding-box, padding-box, padding-box, padding-box, border-box, border-box;
+        background-clip:
+            padding-box, padding-box, padding-box, padding-box, border-box, border-box;
+    }
+
+    /* estados. El orden importa: gana el último que coincida */
+    .q9:has(.d3:not(:empty)) { --glow: var(--gold-light); }
+    .q9:has(.v8:user-valid)  { --glow: color-mix(in oklab, var(--a) 80%, var(--jade)); }
+    .q9:has(.v8:focus)       { --glow: var(--gold-light); --tension: .35; }
+    .q9:has(.v8:user-invalid){ --glow: var(--ember);      --tension: .6; }
+    .q9:has(.e5.ok, .e5[data-estado="ok"])       { --glow: var(--jade); }
+    .q9:has(.e5.error, .e5[data-estado="error"]) { --glow: var(--ember); --tension: .8; }
+    .q9:has(.b6:active)      { --tension: 1; }
+
+    /* marco interior: anillo de guiones que marchan + esquinas */
+    .q9::after {
+        padding: 1px;
+        border: 0;
+        background:
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 0 / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 0 / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 0 / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 0 / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 100% / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 0 100% / 1px 22px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 100% / 22px 1px no-repeat,
+            linear-gradient(var(--glow-hi), var(--glow-hi)) 100% 100% / 1px 22px no-repeat,
+            repeating-conic-gradient(
+                from calc(var(--ang) * -1),
+                color-mix(in oklab, var(--glow-hi) 80%, transparent) 0 2.5deg,
+                color-mix(in oklab, var(--glow) 12%, transparent) 2.5deg 8deg
+            );
+        background-origin: border-box;
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+    }
+
+
+    /* ---- C3. texto metálico guiado por el reloj ----------------------- */
+
+    .k2,
+    .z4 strong,
+    .d3 {
+        background-size: 260% 100%;
+    }
+
+    .k2 {
+        background-position: calc(50% + 50% * sin(var(--ang) * 2)) 0;
+        animation: subir .7s var(--ease-out) backwards;
+    }
+
+    .k2::after {
+        color: var(--glow);
+        -webkit-text-fill-color: var(--glow);
+        background:
+            linear-gradient(
+                90deg,
+                transparent,
+                var(--glow) 24%,
+                transparent 46%,
+                transparent 54%,
+                var(--glow) 76%,
+                transparent
+            )
+            center / 100% 1px no-repeat;
+    }
+
+    .z4 {
+        border-color: color-mix(in oklab, var(--glow) 40%, transparent);
+    }
+
+    .z4::before {
+        border-color: color-mix(in oklab, var(--glow) 22%, transparent);
+    }
+
+    .z4 strong {
+        background-position: calc(50% - 50% * sin(var(--ang) * 2 + 60deg)) 0;
+        animation: none;
+        filter: drop-shadow(
+            0 0 calc(10px + 14px * var(--tension))
+            color-mix(in oklab, var(--glow) 55%, transparent)
+        );
+    }
+
+    .d3 {
+        background-position: calc(50% + 50% * cos(var(--ang) * 3)) 0;
+        animation: subir .7s var(--ease-out) backwards;
+        filter:
+            drop-shadow(0 0 8px color-mix(in oklab, var(--glow) 55%, transparent))
+            drop-shadow(
+                0 0 calc(22px + 14px * var(--tension))
+                color-mix(in oklab, var(--glow) 28%, transparent)
+            );
+    }
+
+    .d3:not(:empty) {
+        animation: resultado .5s var(--spring) backwards;
+    }
+
+
+    /* ---- C4. etiquetas: medallón de metal giratorio + contador -------- */
+
+    .m1::before {
+        background: conic-gradient(
+            from calc(var(--ang) * 3 + var(--i) * 60deg),
+            var(--gold-light), var(--a), #a8841c,
+            var(--gold-light), var(--a), #a8841c,
+            var(--gold-light)
+        );
+        box-shadow:
+            0 1px 0 #705313,
+            0 0 calc(7px + 7px * var(--tension))
+                color-mix(in oklab, var(--glow) 50%, transparent),
+            inset 0 1px 0 #fffbe0aa;
+    }
+
+    .m1::after {
+        content: counter(campo, decimal-leading-zero);
+        height: auto;
+        font-size: .6rem;
+        line-height: 1;
+        letter-spacing: .2em;
+        text-align: right;
+        color: color-mix(in oklab, var(--glow) 65%, transparent);
+        background:
+            linear-gradient(
+                90deg,
+                color-mix(in oklab, var(--glow) 55%, transparent),
+                transparent
+            )
+            left center / calc(100% - 2.8em) 1px no-repeat;
+    }
+
+
+    /* ---- C5. campos: ola y destello propios de cada hijo -------------- */
+
+    .v8 {
+        --dir: calc(1 - 2 * mod(var(--i), 2));   /* +1 / -1 según paridad */
+        --w: calc(.5 + .5 * sin(var(--ang) * 2 * var(--dir) - var(--i) * 55deg));
+        --campo-bg:
+            radial-gradient(
+                90px 46px
+                at calc(50% + 55% * sin(var(--ang) * 2 * var(--dir) + var(--i) * 70deg)) 0%,
+                color-mix(in oklab, var(--glow-hi) 16%, transparent),
+                transparent
+            ),
+            linear-gradient(180deg, #00000040, transparent 35%),
+            linear-gradient(135deg, #031b0d, #06371d);
+        background-image: var(--campo-bg);
+        border-color: color-mix(in oklab, #a8841c, var(--glow) calc(var(--w) * 38%));
+    }
+
+    select.v8 {
+        background-image: var(--chevron), var(--campo-bg);
+        background-size: 12px 8px, 100% 100%, 100% 100%, 100% 100%;
+        background-position: right 15px center, 0 0, 0 0, 0 0;
+    }
+
+    .v8:focus {
+        border-color: var(--glow-hi);
+        box-shadow:
+            0 0 0 3px color-mix(in oklab, var(--glow) 24%, transparent),
+            0 0 calc(12px + 14px * var(--tension))
+                color-mix(in oklab, var(--glow) 42%, transparent),
+            inset 0 2px 7px #0008;
+    }
+
+    .v8:user-invalid {
+        border-color: var(--ember);
+    }
+
+
+    /* ---- C6. botón: reflejo que viaja + tensión al pulsar ------------- */
+
+    .b6 {
+        background:
+            radial-gradient(
+                60px 40px
+                at calc(50% + 46% * cos(var(--ang) * 2)) calc(38% + 14% * sin(var(--ang) * 4)),
+                #ffffffb0,
+                transparent
+            ),
+            linear-gradient(180deg, #ffffff4d 0%, #ffffff00 49%, #0000001f 51%, #00000000 100%),
+            var(--metal);
+    }
+
+
+    /* ---- C7. mensajes ------------------------------------------------- */
+
+    .e5::before,
+    .e5::after {
+        background: linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in oklab, var(--glow) 60%, transparent)
+        );
+    }
+}
+
+
+/* ==========================================================================
+   D. ENTRADA ESCALONADA
+   ========================================================================== */
+
+.q9 > * {
+    animation: subir .7s var(--ease-out) backwards;
+}
+
+/* respaldo: índices a mano */
+.q9 > :nth-child(1)  { --i: 0; }
+.q9 > :nth-child(2)  { --i: 1; }
+.q9 > :nth-child(3)  { --i: 2; }
+.q9 > :nth-child(4)  { --i: 3; }
+.q9 > :nth-child(5)  { --i: 4; }
+.q9 > :nth-child(6)  { --i: 5; }
+.q9 > :nth-child(7)  { --i: 6; }
+.q9 > :nth-child(8)  { --i: 7; }
+.q9 > :nth-child(9)  { --i: 8; }
+.q9 > :nth-child(10) { --i: 9; }
+.q9 > :nth-child(11) { --i: 10; }
+.q9 > :nth-child(12) { --i: 11; }
+
+/* si el navegador conoce sibling-index(), ya no hace falta contar a mano */
+@supports (width: calc(sibling-index() * 1px)) {
+    .q9 > * {
+        --i: calc(sibling-index() - 1);
+    }
+}
+
+/* va después de todos los `animation:` para que el retardo no se pierda */
+.q9 > * {
+    animation-delay: calc(.12s + var(--i, 0) * 70ms);
+}
+
+
+/* ==========================================================================
+   E. KEYFRAMES
+   ========================================================================== */
+
+@keyframes reloj {
+    to {
+        --ang: 360deg;
+    }
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(25px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes subir {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fundir {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: .9;
+        transform: translateY(0);
+    }
+}
+
+@keyframes resultado {
+    from {
+        opacity: 0;
+        transform: scale(.7);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes brillo {
+    0%, 60% {
+        transform: translateX(-250%) rotate(25deg);
+    }
+    100% {
+        transform: translateX(450%) rotate(25deg);
+    }
+}
+
+@keyframes destello {
+    to {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes latido {
+    0%, 100% {
+        opacity: 0;
+    }
+    50% {
+        opacity: .65;
+    }
+}
+
+@keyframes polvo {
+    to {
+        background-position:
+            0 -420px, 0 -420px,
+            0 -640px, 0 -640px,
+            0 -260px, 0 -260px;
+    }
+}
+
+
+/* ==========================================================================
+   F. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 480px) {
+    .q9 {
+        padding: 25px 20px;
+        border-radius: 17px;
+    }
+
+    .q9::after {
+        border-radius: 9px;
+    }
+
+    .k2 {
+        font-size: 1.9rem;
+    }
+
+    .z4 strong {
+        font-size: 1.7rem;
+    }
+
+    .d3 {
+        font-size: 2rem;
+    }
+
+    .b6 {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 400px) {
+    .k2 {
+        font-size: 1.55rem;
+        letter-spacing: .08em;
+    }
+
+    .m1 {
+        letter-spacing: .12em;
+    }
+
+    .m1::after {
+        display: none;
+    }
+
+    .d3 {
+        font-size: 1.75rem;
+    }
+}
+
+@media (max-height: 700px) {
+    body {
+        place-items: start center;
+    }
+}
+
+@media (pointer: coarse) {
+    .v8,
+    .b6 {
+        min-height: 48px;
+    }
+}
+
+
+/* ==========================================================================
+   G. ACCESIBILIDAD Y PREFERENCIAS
+   ========================================================================== */
+
+@media (prefers-contrast: more) {
+    :root {
+        --c: #fffbe8;
+    }
+
+    html::before,
+    .q9::before {
+        display: none;
+    }
+
+    .z4,
+    .v8 {
+        border-color: var(--gold-light);
+    }
+
+    .v8::placeholder {
+        color: #e6d9a8;
+        opacity: 1;
+    }
+}
+
+@media (forced-colors: active) {
+    .q9 {
+        border-color: CanvasText;
+        translate: none;
+    }
+
+    .q9::after {
+        display: none;
+    }
+
+    .k2,
+    .z4 strong,
+    .d3 {
+        background: none;
+        color: CanvasText;
+        -webkit-text-fill-color: currentColor;
+        filter: none;
+    }
+
+    .b6 {
+        border: 2px solid ButtonText;
+        background: ButtonFace;
+    }
+}
+
+/* sin animaciones el reloj se detiene en 0deg: el resultado sigue siendo
+   una composición válida, solo que quieta */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    html::before {
+        display: none;
+    }
+
+    .q9 {
+        translate: none;
+    }
+}
+
+@media print {
+    html {
+        background: #fff;
+        animation: none;
+    }
+
+    html::before,
+    html::after,
+    .q9::before,
+    .q9::after {
+        display: none;
+    }
+
+    .q9 {
+        color: #000;
+        background: #fff;
+        border: 2px solid #000;
+        box-shadow: none;
+        translate: none;
+    }
+
+    .k2,
+    .z4 strong,
+    .d3,
+    .m1,
+    .e5 {
+        color: #000;
+        -webkit-text-fill-color: #000;
+        background: none;
+        filter: none;
+        text-shadow: none;
+    }
+}
