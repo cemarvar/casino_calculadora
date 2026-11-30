@@ -25,8 +25,8 @@ h1 {
 @keyframes blink { 50% { opacity: .35; } }
 
 /* Rueda + paneles */
-.top { display: grid; grid-template-columns: minmax(0, 520px) 1fr; gap: 28px; align-items: center; }
-canvas { width: 100%; max-width: 520px; height: auto; filter: drop-shadow(0 22px 28px rgba(0, 0, 0, .65)); }
+.top { display: grid; grid-template-columns: minmax(0, 640px) 1fr; gap: 28px; align-items: center; }
+canvas { width: 100%; max-width: 640px; height: auto; filter: drop-shadow(0 22px 28px rgba(0, 0, 0, .65)); }
 .info { display: grid; gap: 14px; }
 .card {
   background: rgba(255, 255, 255, .05); border: 1px solid rgba(217, 178, 95, .35);
@@ -97,7 +97,7 @@ button:disabled { opacity: .5; cursor: default; }
 .chip-btn:hover { transform: translateY(-3px); }
 .chip-btn.on { box-shadow: 0 0 0 3px var(--gold), 0 0 16px 4px rgba(255, 224, 138, .6); }
 #spin {
-  margin-left: auto; padding: 14px 34px; border: 0; border-radius: 12px;
+  width: 100%; padding: 16px; border: 0; border-radius: 12px;
   font-size: 18px; font-weight: 800; letter-spacing: .06em; color: #2a1d05;
   background: linear-gradient(#ffe9a8, #d9b25f 60%, #a9761f);
   box-shadow: 0 0 20px rgba(255, 200, 80, .45), 0 4px 0 #6d4b12; transition: transform .12s;
@@ -106,5 +106,4 @@ button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 800px) {
   .top { grid-template-columns: 1fr; }
-  #spin { margin-left: 0; }
 }

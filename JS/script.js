@@ -29,14 +29,14 @@ Object.assign(rules, {
 
 // ---------- Estado ----------
 let balance = 1000, chip = 5, bets = {}, stack = [], history = [];
-let wheelAngle = 0, lastIdx = null, winIdx = null, spin = null, trail = [];
+let wheelAngle = 0, lastIdx = null, winIdx = null, spin = null, trail = [], sparks = [];
 const DURATION = 7000;
 const $ = id => document.getElementById(id);
 const total = () => Object.values(bets).reduce((a, b) => a + b, 0);
 const chipColor = v => v < 25 ? '#b3202a' : v < 100 ? '#2f7d4f' : '#222';
 
 // ---------- Canvas (nítido en pantallas retina) ----------
-const SIZE = 520, C = SIZE / 2, R = C - 4;
+const SIZE = 640, C = SIZE / 2, R = 256;   // la rueda mide igual; el margen extra es para las chispas
 const ctx = $('wheel').getContext('2d');
 const DPR = window.devicePixelRatio || 1;
 $('wheel').width = $('wheel').height = SIZE * DPR;
@@ -114,7 +114,7 @@ $('spin').onclick = () => {
   $('msg').className = 'card';
   $('msg').textContent = 'La suerte está echada';
   const idx = Math.floor(Math.random() * ORDER.length);   // casilla ganadora
-  spin = { t0: performance.now(), start: wheelAngle, end: wheelAngle + 6 * Math.PI, idx };
+  spin = { t0: performance.now(), start: wheelAngle, end: wheelAngle + 6 * Math.PI, idx, bet: total() };
   setBusy(true);
 };
 
@@ -246,10 +246,46 @@ function draw(ballAngle, ballRadius) {
     circle(x + 3, y + 4, 8, 'rgba(0,0,0,.45)');
     circle(x, y, 8, radial(x - 3, y - 3, 1, 9, [[0, '#ffffff'], [1, '#a9b0b6']]));
   }
+
+  drawSparks();
+}
+
+// ---------- Chispas ----------
+// Cuanto más se apuesta, más chispas (y algo más rápidas). Se apagan a medida que la rueda frena.
+function emitSparks(p) {
+  const bet = Math.min(spin.bet, 500);
+  const rate = (0.4 + bet / 25) * (0.15 + 0.85 * (1 - p) ** 2);   // chispas por fotograma
+  const n = Math.floor(rate + Math.random());
+  for (let i = 0; i < n && sparks.length < 700; i++) {
+    const a = Math.random() * TAU;                                  // punto del borde de la rueda
+    const v = 1.5 + Math.random() * 2.5 + bet / 200;
+    sparks.push({
+      x: C + Math.cos(a) * R * 0.97, y: C + Math.sin(a) * R * 0.97,
+      vx: -Math.sin(a) * v + Math.cos(a) * v * 0.5 + (Math.random() - 0.5),   // salen en tangente
+      vy:  Math.cos(a) * v + Math.sin(a) * v * 0.5 + (Math.random() - 0.5),
+      life: 1, decay: 0.015 + Math.random() * 0.025, hue: 30 + Math.random() * 25,
+    });
+  }
+}
+function updateSparks() {
+  sparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.vx *= 0.985; s.vy = s.vy * 0.985 + 0.08; s.life -= s.decay; });
+  sparks = sparks.filter(s => s.life > 0);
+}
+function drawSparks() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  sparks.forEach(s => {
+    ctx.strokeStyle = `hsla(${s.hue}, 100%, ${50 + 30 * s.life}%, ${s.life})`;
+    ctx.lineWidth = 1 + 2 * s.life;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 2.5, s.y - s.vy * 2.5); ctx.stroke();
+  });
+  ctx.restore();
 }
 
 // ---------- Bucle de animación ----------
 function loop() {
+  updateSparks();
   if (spin) {
     const p = Math.min((performance.now() - spin.t0) / DURATION, 1);
     const e = 1 - (1 - p) ** 3;                            // frena poco a poco
@@ -259,6 +295,7 @@ function loop() {
     let r = p < 0.6 ? 0.87 : 0.87 - 0.17 * Math.min((p - 0.6) / 0.3, 1);
     if (p > 0.6 && p < 0.9) r += Math.sin(p * 80) * (1 - p) * 0.012;   // pequeños rebotes
     trail = [[a, r], ...trail].slice(0, 10);
+    emitSparks(p);
     draw(a, r);
     if (p >= 1) { const idx = spin.idx; spin = null; trail = []; finish(idx); }
   } else {
