@@ -9,17 +9,132 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div id="app"></div>
+<div id="app">
 
-  <script src="js/config.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/cards.js"></script>
-  <script src="js/chips.js"></script>
-  <script src="js/animations.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/dealing.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/main.js"></script>
+  <header class="brand">
+    <div class="orn">♠ ♥ ♦ ♣</div>
+    <h1>Maison Royale</h1>
+    <p>Salon privé · Blackjack</p>
+  </header>
+
+  <!-- La mesa está dibujada a 1000 x 600 px; animaciones.js la escala al ancho de la pantalla -->
+  <div id="wrap">
+    <div id="stage">
+      <div class="rail"><div class="stitch"></div></div>
+      <div class="felt"></div>
+
+      <!-- Textos impresos en el tapete -->
+      <svg class="print" viewBox="0 0 1000 600" aria-hidden="true">
+        <defs>
+          <path id="arcBig" d="M268,40 A232,232 0 0 0 732,40"/>
+          <path id="arcSmall" d="M304,40 A196,196 0 0 0 696,40"/>
+        </defs>
+        <path class="line" d="M708.9,186.3 A255,255 0 0 1 291.1,186.3"/>
+        <text class="big"><textPath href="#arcBig" startOffset="50%" text-anchor="middle">BLACKJACK PAGA 3 A 2</textPath></text>
+        <text class="small"><textPath href="#arcSmall" startOffset="50%" text-anchor="middle">EL CRUPIER PIDE HASTA 16 Y SE PLANTA EN 17</textPath></text>
+      </svg>
+
+      <!-- Bandeja de fichas del crupier (solo decorativa) -->
+      <div class="tray" id="tray">
+        <div class="tube" style="--c:#c9a227"></div>
+        <div class="tube" style="--c:#5b2a86"></div>
+        <div class="tube" style="--c:#5b2a86"></div>
+        <div class="tube" style="--c:#1c1c22"></div>
+        <div class="tube" style="--c:#1c1c22"></div>
+        <div class="tube" style="--c:#1c1c22"></div>
+        <div class="tube" style="--c:#11704a"></div>
+        <div class="tube" style="--c:#11704a"></div>
+        <div class="tube" style="--c:#11704a"></div>
+        <div class="tube" style="--c:#b3132b"></div>
+        <div class="tube" style="--c:#b3132b"></div>
+        <div class="tube" style="--c:#b3132b"></div>
+      </div>
+
+      <div class="discard" id="discard"></div>
+      <div class="placard">SIN LÍMITE DE APUESTA</div>
+
+      <!-- Sabot: de aquí salen las cartas -->
+      <div class="shoe">
+        <div class="body"></div><div class="deck"></div><div class="glass"></div><div class="top"></div>
+        <span id="shoeMouth"></span>
+      </div>
+
+      <!-- Las 5 casillas de apuesta, colocadas en arco. data-giro = inclinación de las cartas -->
+      <div class="spot" style="left:137.5px; top:209px; --r:35.75deg" data-giro="35.75">
+        <div class="hands"></div>
+        <button class="circle" aria-label="Casilla 1"><div class="stack"></div></button>
+        <span class="amt"></span>
+      </div>
+      <div class="spot" style="left:285.1px; top:377.4px; --r:17.88deg" data-giro="17.88">
+        <div class="hands"></div>
+        <button class="circle" aria-label="Casilla 2"><div class="stack"></div></button>
+        <span class="amt"></span>
+      </div>
+      <div class="spot" style="left:500px; top:440px; --r:0deg" data-giro="0">
+        <div class="hands"></div>
+        <button class="circle" aria-label="Casilla 3"><div class="stack"></div></button>
+        <span class="amt"></span>
+      </div>
+      <div class="spot" style="left:714.9px; top:377.4px; --r:-17.88deg" data-giro="-17.88">
+        <div class="hands"></div>
+        <button class="circle" aria-label="Casilla 4"><div class="stack"></div></button>
+        <span class="amt"></span>
+      </div>
+      <div class="spot" style="left:862.5px; top:209px; --r:-35.75deg" data-giro="-35.75">
+        <div class="hands"></div>
+        <button class="circle" aria-label="Casilla 5"><div class="stack"></div></button>
+        <span class="amt"></span>
+      </div>
+
+      <div class="hand dealer" id="dealerHand"><span class="hval"></span><span class="hres"></span></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+  <section class="console">
+    <div class="hud">
+      <div class="stat"><small>Saldo</small><b id="bal">–</b></div>
+      <div class="stat"><small>En la mesa</small><b id="inplay">–</b></div>
+      <div class="stat"><small>Resultado de la sesión</small><b id="net">–</b></div>
+      <div class="stat"><small>Manos ganadas</small><b id="wr">–</b><em id="wrsub">Aún no has jugado</em></div>
+    </div>
+
+    <!-- Fase de apuestas -->
+    <div class="ctrl" id="betting">
+      <div class="rack" id="rack"></div>
+      <div class="btns">
+        <button class="lux" id="bClear">Retirar</button>
+        <button class="lux" id="bRebet">Repetir</button>
+        <button class="lux gold" id="bDeal">Repartir</button>
+      </div>
+      <p class="hint">1. Elige ficha · 2. Toca los círculos de la mesa (puedes apostar en varios, sin límite) · 3. Repartir. Si te quedas sin saldo, las fichas se reponen solas.</p>
+    </div>
+
+    <!-- Fase de juego -->
+    <div class="ctrl" id="playing" hidden>
+      <div class="btns">
+        <button class="lux" id="bHit">Pedir<kbd>H</kbd></button>
+        <button class="lux" id="bStand">Plantarse<kbd>S</kbd></button>
+        <button class="lux" id="bDouble">Doblar<kbd>D</kbd></button>
+        <button class="lux" id="bSplit">Dividir<kbd>P</kbd></button>
+      </div>
+    </div>
+
+    <!-- Mientras reparte o juega el crupier -->
+    <div class="ctrl" id="waiting" hidden><span id="waitTxt">El crupier reparte…</span></div>
+  </section>
+
+  <!-- Capa donde vuelan las cartas y las fichas animadas -->
+  <div id="fly"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/utilidades.js"></script>
+<script src="js/cartas.js"></script>
+<script src="js/fichas.js"></script>
+<script src="js/trampa.js"></script>
+<script src="js/animaciones.js"></script>
+<script src="js/juego.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
