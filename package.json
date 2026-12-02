@@ -1,0 +1,22 @@
+{
+  "name": "casino_calculadora",
+  "version": "1.0.0",
+  "description": "Casino: ruleta, dados y póquer",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cemarvar/casino_calculadora.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/cemarvar/casino_calculadora/issues"
+  },
+  "homepage": "https://github.com/cemarvar/casino_calculadora#readme",
+  "devDependencies": {
+    "electron": "^45.6.0"
+  }
+}
