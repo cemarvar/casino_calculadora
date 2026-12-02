@@ -1,33 +1,42 @@
-'use strict';
+// Arranque: carga la partida guardada y conecta botones, casillas y teclado.
 
-/**
- * Arranque: monta la mesa, conecta botones y teclado.
- */
-(function init() {
-  State.load();
-  Anim.watchScale();
-  Chips.buildTray();
-  Chips.buildRack(State.selectedChip, v => { State.selectedChip = v; });
-  buildSpots(i => Game.placeBet(i), i => Game.removeBet(i));
-  Shoe.reset();
+cargarPartida();
+ajustarTamanoMesa();
+sabot.rellenar();
+pintarSelectorDeFichas(estado.fichaElegida, valor => estado.fichaElegida = valor);
 
-  $('#bDeal').onclick = () => Game.start();
-  $('#bClear').onclick = () => Game.clearBets();
-  $('#bRebet').onclick = () => Game.rebet();
-  $('#bHit').onclick = () => Game.act('hit');
-  $('#bStand').onclick = () => Game.act('stand');
-  $('#bDouble').onclick = () => Game.act('double');
-  $('#bSplit').onclick = () => Game.act('split');
-
-  const keys = { h: 'hit', s: 'stand', d: 'double', p: 'split' };
-  document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
-    const k = e.key.toLowerCase();
-    if (State.phase === 'play' && keys[k]) Game.act(keys[k]);
-    else if (State.phase === 'bet' && (k === 'enter' || k === ' ')) { e.preventDefault(); Game.start(); }
+// Casillas: clic para apostar, clic derecho para retirar
+for (const casilla of casillas) {
+  casilla.circulo.addEventListener('click', () => apostar(casilla.numero));
+  casilla.circulo.addEventListener('contextmenu', evento => {
+    evento.preventDefault();
+    retirarApuesta(casilla.numero);
   });
+}
 
-  $('#bal').textContent = eur(State.balance);
-  Game.ui();
-  setTimeout(() => Anim.toast('Hagan sus apuestas', 'Sin límite de apuesta'), 500);
-})();
+// Botones
+$('#bDeal').addEventListener('click', empezarRonda);
+$('#bClear').addEventListener('click', retirarTodo);
+$('#bRebet').addEventListener('click', repetirApuesta);
+$('#bHit').addEventListener('click', () => jugar('pedir'));
+$('#bStand').addEventListener('click', () => jugar('plantarse'));
+$('#bDouble').addEventListener('click', () => jugar('doblar'));
+$('#bSplit').addEventListener('click', () => jugar('dividir'));
+
+// Teclado: H pedir · S plantarse · D doblar · P dividir · Enter/espacio repartir
+const teclas = { h: 'pedir', s: 'plantarse', d: 'doblar', p: 'dividir' };
+
+document.addEventListener('keydown', evento => {
+  const tecla = evento.key.toLowerCase();
+
+  if (estado.fase === 'jugar' && teclas[tecla]) {
+    jugar(teclas[tecla]);
+  } else if (estado.fase === 'apostar' && (tecla === 'enter' || tecla === ' ')) {
+    evento.preventDefault();
+    empezarRonda();
+  }
+});
+
+$('#bal').textContent = euros(estado.saldo);
+actualizarBotones();
+setTimeout(() => aviso('Hagan sus apuestas', 'Sin límite de apuesta'), 500);

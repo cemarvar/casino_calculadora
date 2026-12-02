@@ -22,21 +22,21 @@ Atajos de teclado: `H` pedir · `S` plantarse · `D` doblar · `P` dividir · `E
 - Las fichas son ilimitadas: si te quedas sin saldo se reponen solas.
 - El saldo y las estadísticas se guardan en el navegador (`localStorage`).
 
+> **Ojo: la banca hace trampa.** Las cartas no salen al azar: al empezar la ronda cada mano decide en secreto si va a ganar (solo un 1 %) y el sabot elige las cartas para llegar a ese resultado. Todo el truco está en `js/trampa.js` y el porcentaje se cambia en `CONFIG.probabilidadDeGanar` (`js/config.js`).
+
 ## Estructura
 
 ```
-index.html        Punto de entrada (solo carga estilos y scripts)
-css/styles.css    Estilos de la mesa, cartas, fichas y animaciones
-js/config.js      Configuración general
-js/utils.js       Utilidades compartidas
-js/layout.js      Construye la interfaz desde JavaScript
-js/cards.js       Cartas, valores de mano y sabot
-js/chips.js       Fichas, bandeja y casillas de apuesta
-js/animations.js  Escalado de la mesa y animaciones
-js/state.js       Estado de la partida y marcador
-js/dealing.js     Reparto de cartas
-js/game.js        Flujo de la partida
-js/main.js        Arranque y controles
+index.html          La página: mesa, casillas y botones
+css/styles.css      Estilos de la mesa, cartas, fichas y animaciones
+js/config.js        Ajustes del juego (saldo, barajas, fichas...)
+js/utilidades.js    Ayudas pequeñas (formato en euros, mezclar...)
+js/cartas.js        Cartas, valor de una mano y el sabot
+js/fichas.js        Dibujo de fichas y selector de fichas
+js/trampa.js        Qué carta sale en cada momento (el truco de la banca)
+js/animaciones.js   Tamaño de la mesa, cartas y fichas que vuelan, avisos
+js/juego.js         La partida: apuestas, jugadas, crupier y pagos
+js/main.js          Arranque: conecta botones, casillas y teclado
 ```
 
 ## Publicarlo con GitHub Pages
