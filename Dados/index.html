@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Dados 7</title>
+        <link rel="stylesheet" href="CSS/estilos.css">
+    </head>
+    <body>
+        <a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:99;padding:6px 14px;border-radius:999px;background:#d9b25f;color:#1a1206;font:600 14px system-ui,sans-serif;text-decoration:none">← Menú</a>
+        <main class="q9">
+            <h1 class="k2">♠ Dados 7 ♥</h1>
+
+            <p class="z4">Saldo: <strong id="saldo">1000</strong></p>
+
+            <label class="m1" for="apuesta">Apuesta</label>
+            <select class="v8" id="apuesta">
+                <option value="menos7">Menos de 7 (2-6) paga 1:1</option>
+                <option value="siete">Exactamente 7 paga 4:1</option>
+                <option value="mas7">Más de 7 (8-12) paga 1:1</option>
+            </select>
+
+            <label class="m1" for="importe">Importe</label>
+            <input class="v8" id="importe" type="number" min="1" value="10">
+
+            <button class="b6" type="button" id="tirar">Tirar dados</button>
+
+            <p class="d3" id="dados"></p>
+            <p class="e5" id="mensaje"></p>
+        </main>
+
+        <script src="JS/script.js"></script>
+    </body>
+</html>
